@@ -12,34 +12,34 @@ type RiskFilter = "all" | "trusted" | "unverified" | "suspicious" | "rogue";
 type SortKey = keyof Device | "port_count";
 type SortDir = "asc" | "desc";
 
-const RISK_COLORS: Record<string, { text: string; bg: string; dot: string }> = {
-  trusted:   { text: "#22c55e", bg: "rgba(34,197,94,0.12)",  dot: "#22c55e" },
-  unverified:{ text: "#f59e0b", bg: "rgba(245,158,11,0.12)", dot: "#f59e0b" },
-  suspicious:{ text: "#f97316", bg: "rgba(249,115,22,0.12)", dot: "#f97316" },
-  rogue:     { text: "#ef4444", bg: "rgba(239,68,68,0.12)",  dot: "#ef4444" },
-  unknown:   { text: "#6b7280", bg: "rgba(107,114,128,0.12)",dot: "#6b7280" },
+const RISK: Record<string, { label: string; color: string; bg: string; border: string; dot: string }> = {
+  trusted:    { label: "trusted",     color: "var(--ok-text)",      bg: "var(--ok-bg)",      border: "var(--ok-border)",      dot: "var(--ok-text)" },
+  unverified: { label: "unverified",  color: "var(--warn-text)",    bg: "var(--warn-bg)",    border: "var(--warn-border)",    dot: "var(--warn-text)" },
+  suspicious: { label: "suspicious",  color: "var(--info-text)",    bg: "var(--info-bg)",    border: "var(--info-border)",    dot: "var(--info-text)" },
+  rogue:      { label: "rogue",       color: "var(--alert-text)",   bg: "var(--alert-bg)",   border: "var(--alert-border)",   dot: "var(--alert-text)" },
+  unknown:    { label: "unknown",     color: "var(--neutral-text)", bg: "var(--neutral-bg)", border: "var(--neutral-border)", dot: "var(--neutral-text)" },
 };
 
-const FILTER_TABS: { key: RiskFilter; label: string; color: string }[] = [
-  { key: "all",        label: "All",        color: "#94a3b8" },
-  { key: "trusted",    label: "Trusted",    color: "#22c55e" },
-  { key: "unverified", label: "Unverified", color: "#f59e0b" },
-  { key: "suspicious", label: "Suspicious", color: "#f97316" },
-  { key: "rogue",      label: "Rogue",      color: "#ef4444" },
+const FILTER_TABS: { key: RiskFilter; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "trusted", label: "Trusted" },
+  { key: "unverified", label: "Unverified" },
+  { key: "suspicious", label: "Suspicious" },
+  { key: "rogue", label: "Rogue" },
 ];
 
 function DeviceIcon({ type }: { type: string }) {
-  const cls = "w-4 h-4 flex-shrink-0";
+  const cls = "w-3.5 h-3.5 flex-shrink-0";
   switch (type) {
-    case "workstation":           return <Monitor className={cls} />;
-    case "server":                return <Server className={cls} />;
-    case "printer":               return <Printer className={cls} />;
-    case "ip_camera":             return <Camera className={cls} />;
-    case "voip":                  return <Phone className={cls} />;
-    case "iot":                   return <Cpu className={cls} />;
-    case "mobile":                return <Smartphone className={cls} />;
-    case "network_infrastructure":return <Network className={cls} />;
-    default:                      return <HelpCircle className={cls} />;
+    case "workstation":            return <Monitor className={cls} />;
+    case "server":                 return <Server className={cls} />;
+    case "printer":                return <Printer className={cls} />;
+    case "ip_camera":              return <Camera className={cls} />;
+    case "voip":                   return <Phone className={cls} />;
+    case "iot":                    return <Cpu className={cls} />;
+    case "mobile":                 return <Smartphone className={cls} />;
+    case "network_infrastructure": return <Network className={cls} />;
+    default:                       return <HelpCircle className={cls} />;
   }
 }
 
@@ -50,21 +50,12 @@ export default function DeviceTable({ devices, onSelectDevice, selectedDevice }:
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
   const filtered = devices.filter((d) => filter === "all" || d.risk_level === filter);
-
   const sorted = [...filtered].sort((a, b) => {
-    let aVal: any, bVal: any;
-    if (sortKey === "port_count") {
-      aVal = a.open_ports?.length || 0;
-      bVal = b.open_ports?.length || 0;
-    } else {
-      aVal = a[sortKey as keyof Device] ?? "";
-      bVal = b[sortKey as keyof Device] ?? "";
-    }
+    let aVal: any = sortKey === "port_count" ? (a.open_ports?.length || 0) : a[sortKey as keyof Device] ?? "";
+    let bVal: any = sortKey === "port_count" ? (b.open_ports?.length || 0) : b[sortKey as keyof Device] ?? "";
     if (typeof aVal === "string") aVal = aVal.toLowerCase();
     if (typeof bVal === "string") bVal = bVal.toLowerCase();
-    if (aVal < bVal) return sortDir === "asc" ? -1 : 1;
-    if (aVal > bVal) return sortDir === "asc" ? 1 : -1;
-    return 0;
+    return aVal < bVal ? (sortDir === "asc" ? -1 : 1) : aVal > bVal ? (sortDir === "asc" ? 1 : -1) : 0;
   });
 
   function handleSort(key: SortKey) {
@@ -75,187 +66,165 @@ export default function DeviceTable({ devices, onSelectDevice, selectedDevice }:
   function SortIcon({ col }: { col: SortKey }) {
     if (sortKey !== col) return <ChevronUp className="w-3 h-3 opacity-20" />;
     return sortDir === "asc"
-      ? <ChevronUp className="w-3 h-3 text-blue-400" />
-      : <ChevronDown className="w-3 h-3 text-blue-400" />;
+      ? <ChevronUp className="w-3 h-3" style={{ color: "var(--accent)" }} />
+      : <ChevronDown className="w-3 h-3" style={{ color: "var(--accent)" }} />;
   }
 
   const filterCounts: Record<RiskFilter, number> = {
-    all: devices.length,
+    all:        devices.length,
     trusted:    devices.filter((d) => d.risk_level === "trusted").length,
     unverified: devices.filter((d) => d.risk_level === "unverified").length,
     suspicious: devices.filter((d) => d.risk_level === "suspicious").length,
     rogue:      devices.filter((d) => d.risk_level === "rogue").length,
   };
 
+  const thStyle: React.CSSProperties = {
+    fontSize: 11, fontWeight: 600, color: "var(--text-muted)",
+    textTransform: "uppercase", letterSpacing: "0.05em",
+    padding: "8px 12px", textAlign: "left", whiteSpace: "nowrap",
+  };
+
   return (
     <div className="flex flex-col h-full">
-      {/* Filter tabs */}
-      <div className="flex gap-1 mb-3 flex-wrap">
-        {FILTER_TABS.map(({ key, label, color }) => (
-          <button
-            key={key}
-            onClick={() => setFilter(key)}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 border"
-            style={
-              filter === key
-                ? { color, backgroundColor: color + "20", borderColor: color + "60" }
-                : { color: "#6b7280", backgroundColor: "transparent", borderColor: "#374151" }
-            }
-          >
-            {label}
-            <span className="ml-1.5 opacity-70">{filterCounts[key]}</span>
-          </button>
-        ))}
+      <div className="flex gap-1 mb-2.5 flex-wrap">
+        {FILTER_TABS.map(({ key, label }) => {
+          const isActive = filter === key;
+          const r = RISK[key];
+          return (
+            <button key={key} onClick={() => setFilter(key)}
+              className="px-2.5 py-1 rounded text-xs font-medium"
+              style={isActive && r ? {
+                color: r.color, background: r.bg, border: `1px solid ${r.border}`,
+              } : isActive ? {
+                color: "var(--text-primary)", background: "var(--bg-2)", border: "1px solid var(--border)",
+              } : {
+                color: "var(--text-muted)", background: "transparent", border: "1px solid var(--border-muted)",
+              }}>
+              {label}
+              <span style={{ marginLeft: 5, opacity: 0.6 }}>{filterCounts[key]}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Table */}
-      <div className="flex-1 overflow-auto rounded-xl border border-[#1e2a3a]">
+      <div className="flex-1 overflow-auto rounded" style={{ border: "1px solid var(--border)" }}>
         <table className="w-full text-sm border-collapse">
-          <thead className="sticky top-0 z-10">
-            <tr className="bg-[#0d1424] border-b border-[#1e2a3a]">
-              <th className="text-left px-3 py-2.5">
-                <button className="flex items-center gap-1 text-[#64748b] text-xs font-semibold uppercase tracking-wider hover:text-white transition-colors" onClick={() => handleSort("risk_level")}>
-                  Risk <SortIcon col="risk_level" />
-                </button>
-              </th>
-              <th className="text-left px-3 py-2.5">
-                <button className="flex items-center gap-1 text-[#64748b] text-xs font-semibold uppercase tracking-wider hover:text-white transition-colors" onClick={() => handleSort("ip")}>
-                  IP Address <SortIcon col="ip" />
-                </button>
-              </th>
-              <th className="text-left px-3 py-2.5">
-                <button className="flex items-center gap-1 text-[#64748b] text-xs font-semibold uppercase tracking-wider hover:text-white transition-colors" onClick={() => handleSort("hostname")}>
-                  Hostname <SortIcon col="hostname" />
-                </button>
-              </th>
-              <th className="text-left px-3 py-2.5 hidden lg:table-cell">
-                <button className="flex items-center gap-1 text-[#64748b] text-xs font-semibold uppercase tracking-wider hover:text-white transition-colors" onClick={() => handleSort("mac")}>
-                  MAC <SortIcon col="mac" />
-                </button>
-              </th>
-              <th className="text-left px-3 py-2.5 hidden xl:table-cell">
-                <button className="flex items-center gap-1 text-[#64748b] text-xs font-semibold uppercase tracking-wider hover:text-white transition-colors" onClick={() => handleSort("vendor")}>
-                  Vendor <SortIcon col="vendor" />
-                </button>
-              </th>
-              <th className="text-left px-3 py-2.5">
-                <button className="flex items-center gap-1 text-[#64748b] text-xs font-semibold uppercase tracking-wider hover:text-white transition-colors" onClick={() => handleSort("device_type")}>
-                  Type <SortIcon col="device_type" />
-                </button>
-              </th>
-              <th className="text-left px-3 py-2.5">
-                <button className="flex items-center gap-1 text-[#64748b] text-xs font-semibold uppercase tracking-wider hover:text-white transition-colors" onClick={() => handleSort("port_count")}>
-                  Ports <SortIcon col="port_count" />
-                </button>
-              </th>
+          <thead className="sticky top-0 z-10" style={{ background: "var(--bg-1)" }}>
+            <tr style={{ borderBottom: "1px solid var(--border)" }}>
+              {([
+                { col: "risk_level" as SortKey, label: "Risk" },
+                { col: "ip"         as SortKey, label: "IP Address" },
+                { col: "hostname"   as SortKey, label: "Hostname" },
+                { col: "mac"        as SortKey, label: "MAC",    hidden: "lg" },
+                { col: "vendor"     as SortKey, label: "Vendor", hidden: "xl" },
+                { col: "device_type"as SortKey, label: "Type" },
+                { col: "port_count" as SortKey, label: "Ports" },
+              ] as { col: SortKey; label: string; hidden?: string }[]).map(({ col, label, hidden }) => (
+                <th key={col} style={thStyle}
+                  className={hidden === "lg" ? "hidden lg:table-cell" : hidden === "xl" ? "hidden xl:table-cell" : ""}>
+                  <button className="flex items-center gap-1" style={{ color: "var(--text-muted)" }}
+                    onClick={() => handleSort(col)}>
+                    {label} <SortIcon col={col} />
+                  </button>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {sorted.map((device) => {
               const risk = device.risk_level || "unknown";
-              const colors = RISK_COLORS[risk] || RISK_COLORS.unknown;
+              const r = RISK[risk] || RISK.unknown;
               const isSelected = selectedDevice?.ip === device.ip;
               const isExpanded = expandedRow === device.ip;
 
               return (
                 <>
-                  <tr
-                    key={device.ip}
-                    className="border-b border-[#1e2a3a]/50 cursor-pointer transition-all duration-150"
+                  <tr key={device.ip}
                     style={{
-                      backgroundColor: isSelected
-                        ? "rgba(59,130,246,0.12)"
-                        : isExpanded
-                        ? "rgba(255,255,255,0.03)"
-                        : undefined,
+                      borderBottom: "1px solid var(--border-muted)",
+                      background: isSelected ? "rgba(31,111,235,0.07)" : "transparent",
+                      cursor: "pointer",
                     }}
-                    onMouseEnter={(e) => {
-                      if (!isSelected)(e.currentTarget as HTMLElement).style.backgroundColor = "rgba(255,255,255,0.03)";
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isSelected)(e.currentTarget as HTMLElement).style.backgroundColor = isExpanded ? "rgba(255,255,255,0.03)" : "";
-                    }}
+                    onMouseEnter={(e) => { if (!isSelected)(e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.02)"; }}
+                    onMouseLeave={(e) => { if (!isSelected)(e.currentTarget as HTMLElement).style.background = "transparent"; }}
                     onClick={() => {
                       setExpandedRow(isExpanded ? null : device.ip);
                       onSelectDevice?.(isSelected ? null : device);
-                    }}
-                  >
-                    {/* Risk */}
-                    <td className="px-3 py-2.5">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="w-2 h-2 rounded-full flex-shrink-0"
-                          style={{
-                            backgroundColor: colors.dot,
-                            boxShadow: risk === "rogue" ? `0 0 6px ${colors.dot}` : "none",
-                          }}
-                        />
-                        <span
-                          className="text-xs font-bold uppercase px-2 py-0.5 rounded"
-                          style={{ color: colors.text, backgroundColor: colors.bg }}
-                        >
-                          {risk}
+                    }}>
+                    <td style={{ padding: "7px 12px" }}>
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: r.dot }} />
+                        <span className="text-xs font-medium rounded px-1.5 py-0.5"
+                          style={{ color: r.color, background: r.bg, border: `1px solid ${r.border}` }}>
+                          {r.label}
                         </span>
                       </div>
                     </td>
-                    {/* IP */}
-                    <td className="px-3 py-2.5">
-                      <span className="font-mono text-xs text-white font-semibold">{device.ip}</span>
+                    <td style={{ padding: "7px 12px" }}>
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "var(--text-primary)", fontWeight: 500 }}>
+                        {device.ip}
+                      </span>
                     </td>
-                    {/* Hostname */}
-                    <td className="px-3 py-2.5">
-                      <span className="text-[#94a3b8] text-xs">{device.hostname || <span className="text-[#374151]">—</span>}</span>
+                    <td style={{ padding: "7px 12px" }}>
+                      <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                        {device.hostname || <span style={{ color: "var(--text-muted)" }}>—</span>}
+                      </span>
                     </td>
-                    {/* MAC */}
-                    <td className="px-3 py-2.5 hidden lg:table-cell">
-                      <span className="font-mono text-[10px] text-[#64748b]">{device.mac}</span>
+                    <td style={{ padding: "7px 12px" }} className="hidden lg:table-cell">
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "var(--text-muted)" }}>
+                        {device.mac}
+                      </span>
                     </td>
-                    {/* Vendor */}
-                    <td className="px-3 py-2.5 hidden xl:table-cell">
-                      <span className="text-[#94a3b8] text-xs">{device.vendor || "Unknown"}</span>
+                    <td style={{ padding: "7px 12px" }} className="hidden xl:table-cell">
+                      <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                        {device.vendor || <span style={{ color: "var(--text-muted)" }}>Unknown</span>}
+                      </span>
                     </td>
-                    {/* Type */}
-                    <td className="px-3 py-2.5">
-                      <div className="flex items-center gap-1.5 text-[#94a3b8]">
+                    <td style={{ padding: "7px 12px" }}>
+                      <div className="flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
                         <DeviceIcon type={device.device_type || "unknown"} />
-                        <span className="text-xs capitalize hidden sm:inline">{device.device_type?.replace("_", " ") || "unknown"}</span>
+                        <span style={{ fontSize: 12 }} className="hidden sm:inline">
+                          {device.device_type?.replace("_", " ") || "unknown"}
+                        </span>
                       </div>
                     </td>
-                    {/* Ports */}
-                    <td className="px-3 py-2.5">
-                      <span className="text-[#94a3b8] text-xs font-mono">{device.open_ports?.length || 0}</span>
+                    <td style={{ padding: "7px 12px" }}>
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "var(--text-secondary)" }}>
+                        {device.open_ports?.length || 0}
+                      </span>
                     </td>
                   </tr>
 
-                  {/* Expanded row */}
                   {isExpanded && (
-                    <tr key={`${device.ip}-expanded`} className="border-b border-[#1e2a3a]/50">
-                      <td colSpan={7} className="px-4 py-3 bg-[#0d1424]">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                    <tr key={`${device.ip}-exp`} style={{ borderBottom: "1px solid var(--border-muted)", background: "var(--bg-1)" }}>
+                      <td colSpan={7} style={{ padding: "10px 14px" }}>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                           <div>
-                            <p className="text-[#64748b] mb-1 uppercase tracking-wider text-[10px]">OS Detection</p>
-                            <p className="text-[#94a3b8]">{device.os_guess || "Unknown"}</p>
+                            <p style={{ fontSize: 10, color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>OS Detection</p>
+                            <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>{device.os_guess || "Unknown"}</p>
                           </div>
                           <div>
-                            <p className="text-[#64748b] mb-1 uppercase tracking-wider text-[10px]">Open Ports</p>
+                            <p style={{ fontSize: 10, color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>Open Ports</p>
                             <div className="flex flex-wrap gap-1">
                               {(device.open_ports || []).map((port) => (
-                                <span
-                                  key={port}
-                                  className="font-mono px-1.5 py-0.5 rounded text-[10px] bg-[#1e2a3a] text-[#94a3b8]"
-                                >
-                                  {port}
-                                </span>
+                                <span key={port} style={{
+                                  fontFamily: "'JetBrains Mono', monospace", fontSize: 11,
+                                  padding: "1px 6px", borderRadius: 3,
+                                  background: "var(--bg-2)", border: "1px solid var(--border)", color: "var(--text-secondary)",
+                                }}>{port}</span>
                               ))}
+                              {(!device.open_ports || device.open_ports.length === 0) && (
+                                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>None detected</span>
+                              )}
                             </div>
                           </div>
                           {(device.risk_reasons?.length ?? 0) > 0 && (
                             <div>
-                              <p className="text-[#64748b] mb-1 uppercase tracking-wider text-[10px]">Risk Reasons</p>
-                              <ul className="space-y-1">
+                              <p style={{ fontSize: 10, color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>Risk Factors</p>
+                              <ul style={{ listStyle: "none", padding: 0 }}>
                                 {device.risk_reasons!.map((reason, i) => (
-                                  <li key={i} className="text-amber-400/80 flex items-start gap-1">
-                                    <span className="text-amber-500 mt-0.5">▸</span>
+                                  <li key={i} style={{ fontSize: 12, color: "var(--warn-text)", marginBottom: 2, paddingLeft: 10, position: "relative" }}>
+                                    <span style={{ position: "absolute", left: 0, top: 0, opacity: 0.5 }}>·</span>
                                     {reason}
                                   </li>
                                 ))}
@@ -273,15 +242,15 @@ export default function DeviceTable({ devices, onSelectDevice, selectedDevice }:
         </table>
 
         {sorted.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 text-[#374151]">
-            <HelpCircle className="w-10 h-10 mb-3 opacity-30" />
-            <p className="text-sm">No devices match this filter</p>
+          <div className="flex flex-col items-center justify-center py-12" style={{ color: "var(--text-muted)" }}>
+            <HelpCircle className="w-8 h-8 mb-2 opacity-30" />
+            <p style={{ fontSize: 13 }}>No devices match this filter</p>
           </div>
         )}
       </div>
 
-      <p className="text-[#374151] text-xs mt-2">
-        Showing {sorted.length} of {devices.length} devices · Click a row to expand
+      <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6 }}>
+        Showing {sorted.length} of {devices.length} devices — click a row to expand
       </p>
     </div>
   );

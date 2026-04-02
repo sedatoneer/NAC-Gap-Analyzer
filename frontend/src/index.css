@@ -1,7 +1,41 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
 :root {
   color-scheme: dark;
+
+  --bg-0: #0d1117;
+  --bg-1: #161b22;
+  --bg-2: #21262d;
+  --border: #30363d;
+  --border-muted: #21262d;
+
+  --text-primary: #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted: #484f58;
+
+  --accent: #1f6feb;
+  --accent-hover: #388bfd;
+
+  --ok-text: #3fb950;
+  --ok-bg: #0d2119;
+  --ok-border: #1a4731;
+
+  --warn-text: #d29922;
+  --warn-bg: #161004;
+  --warn-border: #3d2b00;
+
+  --alert-text: #f85149;
+  --alert-bg: #160b0b;
+  --alert-border: #3d0000;
+
+  --info-text: #f0883e;
+  --info-bg: #170e00;
+  --info-border: #3d1f00;
+
+  --neutral-text: #8b949e;
+  --neutral-bg: #21262d;
+  --neutral-border: #30363d;
 }
 
 * {
@@ -11,30 +45,24 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
-  background-color: #0a0e1a;
-  color: white;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: var(--bg-0);
+  color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #0d1424;
-}
-::-webkit-scrollbar-thumb {
-  background: #1e2a3a;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #374151;
+code, .mono {
+  font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
 
-/* Range input */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg-0); }
+::-webkit-scrollbar-thumb { background: var(--bg-2); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border); }
+
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
@@ -48,22 +76,13 @@ input[type="range"]::-webkit-slider-thumb {
   height: 0;
 }
 
-/* Selection */
-::selection {
-  background: rgba(59, 130, 246, 0.35);
-}
+::selection { background: rgba(31, 111, 235, 0.3); }
 
-/* Table striped */
-table {
-  border-collapse: collapse;
-}
+table { border-collapse: collapse; }
 
-/* Smooth transitions */
-* {
-  transition-property: none;
-}
+* { transition-property: none; }
 button, a, input, select {
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-property: color, background-color, border-color, opacity;
   transition-timing-function: ease;
-  transition-duration: 150ms;
+  transition-duration: 120ms;
 }
